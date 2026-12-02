@@ -1,0 +1,23 @@
+<div id="chk" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:99999;text-align:center;padding:10px;background:rgba(0,0,0,.8);color:#fff;font:700 18px system-ui;letter-spacing:2px"></div>
+<script>
+(function(){
+  const STAFFKEY = "change-this-staff-key";   // must match staff-check.html
+  const PERIOD = 10*60*1000;                  // must match staff-check.html
+  const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+  async function sha(t){
+    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+  }
+  async function show(){
+    const name = norm(localStorage.getItem("stampRally.name"));
+    const n = JSON.parse(localStorage.getItem("stampRally.stamps") || "[]").length;
+    const box = document.getElementById("chk");
+    if (!name || !n) { box.style.display = "none"; return; }
+    const w = Math.floor(Date.now()/PERIOD);
+    const h = await sha(STAFFKEY + "|" + name + "|" + n + "|" + w);
+    box.textContent = "Check code: " + h.slice(0,6).toUpperCase();
+    box.style.display = "block";
+  }
+  show(); setInterval(show, 15000);
+})();
+</script>
