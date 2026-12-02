@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Station</title>
+<style>
+  :root { --brand:#e4572e; --ink:#1f2937; --bg:#fff7ed; --done:#16a34a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:480px; margin:auto; padding:24px 16px; text-align:center; }
+  .challenge { background:#fff; border-radius:16px; padding:18px; margin:16px 0; text-align:left; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  input { width:100%; font:inherit; padding:14px; border:2px solid #d6b9a4; border-radius:12px; margin-bottom:12px; }
+  button { font:inherit; border:0; border-radius:12px; padding:14px 22px; font-weight:700; cursor:pointer; background:var(--brand); color:#fff; width:100%; }
+  button:disabled { opacity:.5; }
+  #msg { min-height:1.5em; margin-top:12px; font-weight:600; }
+  .bad { color:#b91c1c; animation:shake .4s; }
+  .good { color:var(--done); }
+  @keyframes shake { 25%{transform:translateX(-8px);} 75%{transform:translateX(8px);} }
+  a { color:var(--brand); }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Station</h1>
+  <div class="challenge" id="challenge"></div>
+  <input id="name" placeholder="Your name (asked once)" autocomplete="name" style="display:none">
+  <input id="answer" placeholder="Enter the password or answer" autocomplete="off" autocapitalize="off">
+  <button id="go">Claim my stamp</button>
+  <div id="msg"></div>
+  <p><a href="stamp-card.html">Back to my stamp card</a></p>
+</main>
+<script>
+// ===== PASTE the output of make-hashes.html over these two lines =====
+const SALT = "change-this-to-something-random";
+const HASHES = {};
+// ===== Edit the challenge text for each station =====
+const CHALLENGES = {
+  1:"RIDDLE: I have keys but open no locks. What am I?",
+  2:"RIDDLE: What gets wetter the more it dries?",
+  3:"RIDDLE: What has hands but cannot clap?",
+  4:"RIDDLE: What can travel the world while staying in a corner?",
+  5:"RIDDLE: What has a neck but no head?",
+  6:"RIDDLE: What gets bigger the more you take away?",
+  7:"Complete the activity, then ask the station master for the password.",
+  8:"Complete the activity, then ask the station master for the password.",
+  9:"Complete the activity, then ask the station master for the password.",
+  10:"Complete the activity, then ask the station master for the password.",
+  11:"Complete the activity, then ask the station master for the password.",
+  12:"Complete the activity, then ask the station master for the password."
+};
+const KEY = "stampRally.stamps", NAME_KEY = "stampRally.name";
+// =====================================================================
+const $ = id => document.getElementById(id);
+const id = Number(new URLSearchParams(location.search).get("id"));
+const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+async function sha(t){
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+const stamps = () => JSON.parse(localStorage.getItem(KEY) || "[]");
+if (!localStorage.getItem(NAME_KEY)) $("name").style.display = "block";
+
+if (!CHALLENGES[id]) {
+  $("title").textContent = "Unknown station";
+  $("challenge").textContent = "Please scan the station QR code again.";
+  $("go").disabled = true;
+} else {
+  $("title").textContent = "Station " + id;
+  $("challenge").textContent = CHALLENGES[id];
+  if (stamps().includes(id)) {
+    $("msg").textContent = "You already have this stamp.";
+    $("msg").className = "good";
+    $("go").disabled = true;
+  }
+}
+
+$("go").onclick = async () => {
+  if (!localStorage.getItem(NAME_KEY)) {
+    const n = $("name").value.trim().slice(0, 30);
+    if (!n) { $("msg").className = "bad"; $("msg").textContent = "Please enter your name first."; return; }
+    localStorage.setItem(NAME_KEY, n);
+  }
+  const answer = norm($("answer").value);
+  if (!answer) return;
+  $("go").disabled = true;
+  const h = await sha(SALT + "|" + id + "|" + answer);
+  if ((HASHES[id] || []).includes(h)) {
+    const s = stamps(); if (!s.includes(id)) s.push(id);
+    localStorage.setItem(KEY, JSON.stringify(s));
+    $("msg").className = "good"; $("msg").textContent = "Correct! Stamping your card...";
+    setTimeout(() => location.href = "stamp-card.html", 800);
+  } else {
+    $("msg").className = "bad"; $("msg").textContent = "Not quite. Try again.";
+    $("go").disabled = false;
+  }
+};
+</script>
+</body>
+</html>
