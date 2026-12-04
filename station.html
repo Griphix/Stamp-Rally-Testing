@@ -9,7 +9,7 @@
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--ink); }
   main { max-width:480px; margin:auto; padding:24px 16px; text-align:center; }
-  .challenge { background:#fff; border-radius:16px; padding:18px; margin:16px 0; text-align:left; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  .challenge { background:#fff; border-radius:16px; padding:18px; margin:16px 0; text-align:left; box-shadow:0 2px 8px rgba(0,0,0,.08); font-size:18px; }
   input { width:100%; font:inherit; padding:14px; border:2px solid #d6b9a4; border-radius:12px; margin-bottom:12px; }
   button { font:inherit; border:0; border-radius:12px; padding:14px 22px; font-weight:700; cursor:pointer; background:var(--brand); color:#fff; width:100%; }
   button:disabled { opacity:.5; }
@@ -18,65 +18,25 @@
   .good { color:var(--done); }
   @keyframes shake { 25%{transform:translateX(-8px);} 75%{transform:translateX(8px);} }
   a { color:var(--brand); }
+  .small { font-size:14px; color:#6b7280; }
+  #warn { display:none; background:#fee2e2; color:#991b1b; border-radius:12px; padding:12px; margin-bottom:12px; font-weight:600; text-align:left; }
 </style>
 </head>
 <body>
 <main>
+  <div id="warn"></div>
   <h1 id="title">Station</h1>
   <div class="challenge" id="challenge"></div>
-  <input id="name" placeholder="Your name (asked once)" autocomplete="name" style="display:none">
-  <input id="answer" placeholder="Enter the password or answer" autocomplete="off" autocapitalize="off">
+  <input id="answer" placeholder="Type the password or answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
   <button id="go">Claim my stamp</button>
   <div id="msg"></div>
-  <p><a href="stamp-card.html">Back to my stamp card</a></p>
+  <p class="small">Your ID: <b id="myid">-</b></p>
+  <p id="back"><a href="stamp-card.html">Back to my stamp card</a></p>
 </main>
 <script>
-// ===== PASTE the output of make-hashes.html over these two lines =====
+// ===== PASTE your SALT and HASHES lines over these two lines =====
 const SALT = "change-this-to-something-random";
-const HASHES = {
- "1": [
-  "18912a6168410ab2ca4d4a9c435429359dcdabc3329eabf419c9321c83269463",
-  "f032e2baf3d08112c238ce2292a8ad8ae1a4c6ce156eed960988b5beffd3a4d5"
- ],
- "2": [
-  "719af82fcd3da2d97ca7a40f5984696049e0d4a2d788166601221f8b950ce49c",
-  "8bd95065514a6f984e43f15a5531205a46499391278b433fa3a49c28d8ef20e0"
- ],
- "3": [
-  "9f1ec99e68764d84f4a5638e1f43b298e9c7971b45703272fe7cc4d8e1cc05ed",
-  "ef51eb7a8207737a3bc6a62a7f9ef4e81ebf9c953af2cd777e4c667aa97f58e1"
- ],
- "4": [
-  "315413638abd33543b221444be89680810739ea5a3f609b407146abe37c825df",
-  "9ce982a508f2d59ce3ad955f712c9fe0207eb0a3d3713e026d6283e4c0e46f50"
- ],
- "5": [
-  "c9f0183965602456ae47875ffbf5743dbc6bb332d27f167fc4ec20b1fa824f8b",
-  "90dc27dce38efd797511767d60104958a005aa8e3c7d92eb40e69bab27e91ad4"
- ],
- "6": [
-  "1f3736176e52641d61bcc4272fa2dce8ac4173e0b680edecd0fb10aba552d81d",
-  "7acb514a3e0998bca4ebc0088195f041302549ebeadfd034928d4a17b74a1657"
- ],
- "7": [
-  "ab99529f8df9944de57f75c8024b8a6a70201777cf6f46413c16695f7911f013"
- ],
- "8": [
-  "d20903f8af5bbdc477ce9420affda4874d895355d506e0802ece7d228b00a139"
- ],
- "9": [
-  "c2178876a4f8ec046a4910ba9fd6f1a781c9a97d72d23497d8c35801543bad7f"
- ],
- "10": [
-  "682134ac982cb472c724d3d6e755e5c89dd2163ddf79d2a783c8372ee5476ef6"
- ],
- "11": [
-  "f57fd0024a783120023eb61f9b7082858bc2a4a2d9873d2a5d67829ce3a53b94"
- ],
- "12": [
-  "530bad2389458af47c40c650abc35fd9423c83cf1d20c320b61aa6b964e74b51"
- ]
-};
+const HASHES = {};
 // ===== Edit the challenge text for each station =====
 const CHALLENGES = {
   1:"RIDDLE: I have keys but open no locks. What am I?",
@@ -92,18 +52,47 @@ const CHALLENGES = {
   11:"Complete the activity, then ask the station master for the password.",
   12:"Complete the activity, then ask the station master for the password."
 };
-const KEY = "stampRally.stamps", NAME_KEY = "stampRally.name";
-if (new URLSearchParams(location.search).get("embed") === "1") document.querySelector("main p").style.display = "none";
 // =====================================================================
+const KEY = "stampRally.stamps", ID_KEY = "stampRally.id";
+const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const $ = id => document.getElementById(id);
-const id = Number(new URLSearchParams(location.search).get("id"));
+const params = new URLSearchParams(location.search);
+const id = Number(params.get("id"));
+const embed = params.get("embed") === "1";
 const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
 async function sha(t){
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
-const stamps = () => JSON.parse(localStorage.getItem(KEY) || "[]");
-if (!localStorage.getItem(NAME_KEY)) $("name").style.display = "block";
+function storageOk(){
+  try { localStorage.setItem("stampRally.test","1"); localStorage.removeItem("stampRally.test"); return true; }
+  catch(e){ return false; }
+}
+function getId(){
+  try {
+    let v = localStorage.getItem(ID_KEY);
+    if (v && v.length === 7 && [...v].every(c => ALPHA.includes(c))) return v;
+    const a = new Uint8Array(7);
+    crypto.getRandomValues(a);
+    v = [...a].map(x => ALPHA[x % ALPHA.length]).join("");
+    localStorage.setItem(ID_KEY, v);
+    return v;
+  } catch(e){ return null; }
+}
+function stamps(){
+  try {
+    const a = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return Array.isArray(a) ? a.filter(Number.isInteger) : [];
+  } catch(e){ return []; }
+}
+function warn(t){ $("warn").textContent = t; $("warn").style.display = "block"; }
+
+if (embed) $("back").style.display = "none";
+const myId = getId();
+$("myid").textContent = myId || "not saved";
+if (!storageOk()) warn("Your browser is blocking saving, so your stamps will be lost. Turn off private browsing, then reload this page.");
+if (Object.keys(HASHES).length === 0) { warn("SETUP NOT FINISHED: the answers have not been added to this page."); $("go").disabled = true; }
+else if (SALT === "change-this-to-something-random") warn("ORGANISER: change the SALT, regenerate the hashes and paste both lines.");
 
 if (!CHALLENGES[id]) {
   $("title").textContent = "Unknown station";
@@ -120,28 +109,27 @@ if (!CHALLENGES[id]) {
 }
 
 $("go").onclick = async () => {
-  if (!localStorage.getItem(NAME_KEY)) {
-    const n = $("name").value.trim().slice(0, 30);
-    if (!n) { $("msg").className = "bad"; $("msg").textContent = "Please enter your name first."; return; }
-    localStorage.setItem(NAME_KEY, n);
-  }
+  if (!storageOk() || !myId) { $("msg").className = "bad"; $("msg").textContent = "Your browser cannot save stamps. Turn off private browsing and reload."; return; }
   const answer = norm($("answer").value);
-  if (!answer) return;
+  if (!answer) { $("msg").className = "bad"; $("msg").textContent = "Type your answer first."; return; }
   $("go").disabled = true;
   const h = await sha(SALT + "|" + id + "|" + answer);
   if ((HASHES[id] || []).includes(h)) {
     const s = stamps(); if (!s.includes(id)) s.push(id);
     localStorage.setItem(KEY, JSON.stringify(s));
+    if (!stamps().includes(id)) { $("msg").className = "bad"; $("msg").textContent = "Could not save your stamp. Please try again."; $("go").disabled = false; return; }
     $("msg").className = "good"; $("msg").textContent = "Correct! Stamping your card...";
-    setTimeout(() => {
-      if (new URLSearchParams(location.search).get("embed") === "1") parent.postMessage("stamped", location.origin);
-      else location.href = "stamp-card.html";
-    }, 800);
+    if (embed && window.parent !== window) {
+      window.parent.postMessage("stamped", location.origin);
+    } else {
+      setTimeout(() => location.href = "stamp-card.html", 800);
+    }
   } else {
-    $("msg").className = "bad"; $("msg").textContent = "Not quite. Try again.";
+    $("msg").className = "bad"; $("msg").textContent = "Not quite. Check your spelling and try again.";
     $("go").disabled = false;
   }
 };
+$("answer").addEventListener("keydown", e => { if (e.key === "Enter") $("go").click(); });
 </script>
 </body>
 </html>
