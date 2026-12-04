@@ -1,23 +1,45 @@
-<div id="chk" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:99999;text-align:center;padding:10px;background:rgba(0,0,0,.8);color:#fff;font:700 18px system-ui;letter-spacing:2px"></div>
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff check</title>
+<style>body{font-family:system-ui;max-width:420px;margin:24px auto;padding:0 16px}
+input,button{width:100%;font:inherit;padding:14px;margin:6px 0;border-radius:12px;border:2px solid #ccc}
+button{background:#e4572e;color:#fff;border:0;font-weight:700}
+#res{margin-top:16px;padding:16px;border-radius:12px;font-size:20px;font-weight:700;display:none}
+.ok{background:#dcfce7;color:#166534}.no{background:#fee2e2;color:#991b1b}</style>
+</head>
+<body>
+<h2>Staff check</h2>
+<input id="name" placeholder="Participant's name as shown" autocomplete="off">
+<input id="code" placeholder="Check code" autocomplete="off" autocapitalize="characters">
+<button id="go">Verify</button>
+<div id="res"></div>
 <script>
-(function(){
-  const STAFFKEY = "change-this-staff-key";   // must match staff-check.html
-  const PERIOD = 10*60*1000;                  // must match staff-check.html
-  const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
-  async function sha(t){
-    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
-    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const STAFFKEY = "change-this-staff-key";   // must match stamp-card.html
+const PERIOD = 10*60*1000;                  // must match stamp-card.html
+const REQUIRED = 8;                         // stamps needed for the prize
+const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+async function sha(t){
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+document.getElementById("go").onclick = async () => {
+  const name = norm(document.getElementById("name").value);
+  const code = document.getElementById("code").value.trim().toUpperCase();
+  const res = document.getElementById("res");
+  const now = Math.floor(Date.now()/PERIOD);
+  let found = 0;
+  for (const w of [now, now-1]) {
+    for (let n = 1; n <= 12 && !found; n++) {
+      const h = await sha(STAFFKEY + "|" + name + "|" + n + "|" + w);
+      if (h.slice(0,6).toUpperCase() === code) found = n;
+    }
   }
-  async function show(){
-    const name = norm(localStorage.getItem("stampRally.name"));
-    const n = JSON.parse(localStorage.getItem("stampRally.stamps") || "[]").length;
-    const box = document.getElementById("chk");
-    if (!name || !n) { box.style.display = "none"; return; }
-    const w = Math.floor(Date.now()/PERIOD);
-    const h = await sha(STAFFKEY + "|" + name + "|" + n + "|" + w);
-    box.textContent = "Check code: " + h.slice(0,6).toUpperCase();
-    box.style.display = "block";
-  }
-  show(); setInterval(show, 15000);
-})();
+  res.style.display = "block";
+  if (found && found >= REQUIRED) { res.className = "ok"; res.textContent = "VALID: " + found + " stamps. Give the prize."; }
+  else if (found) { res.className = "no"; res.textContent = "Genuine code, but only " + found + " stamps (need " + REQUIRED + ")."; }
+  else { res.className = "no"; res.textContent = "NOT VALID. Wrong name or code, or the code is too old. Ask them to reopen their card."; }
+};
 </script>
+</body>
+</html>
