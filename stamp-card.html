@@ -74,6 +74,12 @@
 <div id="chk" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:99999;text-align:center;padding:10px;background:rgba(0,0,0,.8);color:#fff;font:700 18px system-ui;letter-spacing:2px"></div>
 
 <script>
+// Safety guard: a stamp card must never open inside the pop-up
+if (window.self !== window.top) {
+  parent.postMessage("stamped", location.origin);
+  throw new Error("Card opened inside pop-up");
+}
+
 const TOTAL = 12;
 const REQUIRED = 8;   // stamps needed for the prize (must match staff-check.html)
 const KEY = "stampRally.stamps", NAME_KEY = "stampRally.name";
@@ -134,7 +140,8 @@ render();
 <!-- Check code for booth staff -->
 <script>
 (function(){
-  const STAFFKEY = "change-this-staff-key";   // must match staff-check.html
+  if (window.self !== window.top) return;
+  const STAFFKEY = "potato";   // must match staff-check.html
   const PERIOD = 10*60*1000;                  // must match staff-check.html
   const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
   async function sha(t){
