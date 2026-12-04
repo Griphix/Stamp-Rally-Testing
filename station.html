@@ -3,156 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Stamp Card</title>
+<title>Station</title>
 <style>
   :root { --brand:#e4572e; --ink:#1f2937; --bg:#fff7ed; --done:#16a34a; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--ink); }
-  main { max-width:480px; margin:auto; padding:20px 16px 90px; text-align:center; }
-  #count { font-size:22px; font-weight:700; margin:6px 0; }
-  .bar { height:14px; background:#eadbcf; border-radius:8px; overflow:hidden; margin:10px 0 20px; }
-  #fill { height:100%; width:0; background:var(--done); transition:width .6s; }
-  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-  .slot { aspect-ratio:1; border-radius:16px; background:#fff; border:3px dashed #d6b9a4;
-          display:flex; flex-direction:column; align-items:center; justify-content:center;
-          font-weight:700; color:#b8a090; cursor:pointer; }
-  .slot:active { transform:scale(.95); }
-  .slot.got { border:3px solid var(--done); background:#dcfce7; color:var(--done); animation:thud .5s; cursor:default; }
-  .slot .n { font-size:13px; }
-  .slot .s { font-size:34px; line-height:1; }
-  @keyframes thud { 0%{transform:scale(2);opacity:0;} 60%{transform:scale(.9);} 100%{transform:scale(1);opacity:1;} }
-  button { font:inherit; border:0; border-radius:12px; padding:16px 22px; font-weight:700;
-           cursor:pointer; background:var(--brand); color:#fff; width:100%; margin-top:22px; }
-  button:disabled { opacity:.4; cursor:not-allowed; }
-  #hint { margin-top:10px; font-size:14px; color:#6b7280; }
-  #redeem { display:none; position:fixed; inset:0; z-index:9999; color:#fff; text-align:center;
-            flex-direction:column; align-items:center; justify-content:center; padding:20px;
-            background:linear-gradient(120deg,#e4572e,#f59e0b,#16a34a,#2563eb,#e4572e);
-            background-size:400% 400%; animation:move 6s linear infinite; }
-  @keyframes move { 0%{background-position:0% 50%;} 100%{background-position:100% 50%;} }
-  #redeem h1 { font-size:40px; margin:8px 0; }
-  #rname { font-size:34px; font-weight:800; margin:10px 0; word-break:break-word; }
-  #rcount { font-size:24px; }
-  #clock { font-size:44px; font-weight:800; margin-top:18px; font-variant-numeric:tabular-nums; }
-  #redeem button { background:#fff; color:#1f2937; max-width:260px; margin-top:40px; }
-
-  /* Station pop-up */
-  #pop { display:none; position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.55);
-         align-items:center; justify-content:center; padding:14px; }
-  #panel { position:relative; width:100%; max-width:480px; height:80vh; background:var(--bg);
-           border-radius:18px; overflow:hidden; box-shadow:0 8px 30px rgba(0,0,0,.4); }
-  #frame { width:100%; height:100%; border:0; display:block; }
-  #popx { position:absolute; top:8px; right:8px; width:40px; height:40px; margin:0; padding:0;
-          border-radius:50%; background:#1f2937; color:#fff; font-size:22px; line-height:1; z-index:2; }
+  main { max-width:480px; margin:auto; padding:24px 16px; text-align:center; }
+  .challenge { background:#fff; border-radius:16px; padding:18px; margin:16px 0; text-align:left; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  input { width:100%; font:inherit; padding:14px; border:2px solid #d6b9a4; border-radius:12px; margin-bottom:12px; }
+  button { font:inherit; border:0; border-radius:12px; padding:14px 22px; font-weight:700; cursor:pointer; background:var(--brand); color:#fff; width:100%; }
+  button:disabled { opacity:.5; }
+  #msg { min-height:1.5em; margin-top:12px; font-weight:600; }
+  .bad { color:#b91c1c; animation:shake .4s; }
+  .good { color:var(--done); }
+  @keyframes shake { 25%{transform:translateX(-8px);} 75%{transform:translateX(8px);} }
+  a { color:var(--brand); }
 </style>
 </head>
 <body>
 <main>
-  <h1>My Stamp Card</h1>
-  <div id="count"></div>
-  <div class="bar"><div id="fill"></div></div>
-  <div class="grid" id="grid"></div>
-  <button id="redeemBtn" disabled>Redeem my prize</button>
-  <div id="hint"></div>
+  <h1 id="title">Station</h1>
+  <div class="challenge" id="challenge"></div>
+  <input id="name" placeholder="Your name (asked once)" autocomplete="name" style="display:none">
+  <input id="answer" placeholder="Enter the password or answer" autocomplete="off" autocapitalize="off">
+  <button id="go">Claim my stamp</button>
+  <div id="msg"></div>
+  <p><a href="stamp-card.html">Back to my stamp card</a></p>
 </main>
-
-<div id="pop">
-  <div id="panel">
-    <button id="popx" aria-label="Close">&times;</button>
-    <iframe id="frame" title="Station"></iframe>
-  </div>
-</div>
-
-<div id="redeem">
-  <h1>Show this to staff</h1>
-  <div id="rname"></div>
-  <div id="rcount"></div>
-  <div id="clock"></div>
-  <button id="closeBtn">Back</button>
-</div>
-
-<div id="chk" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:99999;text-align:center;padding:10px;background:rgba(0,0,0,.8);color:#fff;font:700 18px system-ui;letter-spacing:2px"></div>
-
 <script>
-const TOTAL = 12;
-const REQUIRED = 8;   // stamps needed for the prize (must match staff-check.html)
-const KEY = "stampRally.stamps", NAME_KEY = "stampRally.name";
-const demo = new URLSearchParams(location.search).get("demo") === "1";
-const $ = id => document.getElementById(id);
-
-const stamps = () => demo ? [1,2,3,5,7,8,9,10]
-                          : JSON.parse(localStorage.getItem(KEY) || "[]");
-const myName = () => demo ? "Demo Player" : (localStorage.getItem(NAME_KEY) || "Participant");
-
-function openStation(i) {
-  $("frame").src = "station.html?id=" + i + "&embed=1";
-  $("pop").style.display = "flex";
-}
-function closeStation() {
-  $("pop").style.display = "none";
-  $("frame").src = "about:blank";
-  render();
-}
-$("popx").onclick = closeStation;
-$("pop").onclick = e => { if (e.target === $("pop")) closeStation(); };
-window.addEventListener("message", e => {
-  if (e.origin === location.origin && e.data === "stamped") closeStation();
-});
-
-function render() {
-  const s = stamps();
-  $("count").textContent = s.length + " of " + TOTAL + " stamps";
-  $("fill").style.width = (s.length / TOTAL * 100) + "%";
-  $("grid").innerHTML = "";
-  for (let i = 1; i <= TOTAL; i++) {
-    const d = document.createElement("div");
-    const got = s.includes(i);
-    d.className = "slot" + (got ? " got" : "");
-    d.innerHTML = '<div class="s">' + (got ? "&#10003;" : "?") + '</div><div class="n">Station ' + i + '</div>';
-    if (!got) d.onclick = () => openStation(i);
-    $("grid").appendChild(d);
-  }
-  const ok = s.length >= REQUIRED;
-  $("redeemBtn").disabled = !ok;
-  $("hint").textContent = ok ? "You can redeem your prize!"
-    : "Collect " + (REQUIRED - s.length) + " more stamp(s) to redeem (need " + REQUIRED + "). Tap a box to enter an answer.";
-}
-
-let timer;
-function tick() { $("clock").textContent = new Date().toLocaleTimeString("en-SG"); }
-$("redeemBtn").onclick = () => {
-  $("rname").textContent = myName();
-  $("rcount").textContent = stamps().length + " stamps collected";
-  $("redeem").style.display = "flex";
-  tick(); timer = setInterval(tick, 1000);
+// ===== PASTE the output of make-hashes.html over these two lines =====
+const SALT = "change-this-to-something-random";
+const HASHES = {
+ "1": [
+  "18912a6168410ab2ca4d4a9c435429359dcdabc3329eabf419c9321c83269463",
+  "f032e2baf3d08112c238ce2292a8ad8ae1a4c6ce156eed960988b5beffd3a4d5"
+ ],
+ "2": [
+  "719af82fcd3da2d97ca7a40f5984696049e0d4a2d788166601221f8b950ce49c",
+  "8bd95065514a6f984e43f15a5531205a46499391278b433fa3a49c28d8ef20e0"
+ ],
+ "3": [
+  "9f1ec99e68764d84f4a5638e1f43b298e9c7971b45703272fe7cc4d8e1cc05ed",
+  "ef51eb7a8207737a3bc6a62a7f9ef4e81ebf9c953af2cd777e4c667aa97f58e1"
+ ],
+ "4": [
+  "315413638abd33543b221444be89680810739ea5a3f609b407146abe37c825df",
+  "9ce982a508f2d59ce3ad955f712c9fe0207eb0a3d3713e026d6283e4c0e46f50"
+ ],
+ "5": [
+  "c9f0183965602456ae47875ffbf5743dbc6bb332d27f167fc4ec20b1fa824f8b",
+  "90dc27dce38efd797511767d60104958a005aa8e3c7d92eb40e69bab27e91ad4"
+ ],
+ "6": [
+  "1f3736176e52641d61bcc4272fa2dce8ac4173e0b680edecd0fb10aba552d81d",
+  "7acb514a3e0998bca4ebc0088195f041302549ebeadfd034928d4a17b74a1657"
+ ],
+ "7": [
+  "ab99529f8df9944de57f75c8024b8a6a70201777cf6f46413c16695f7911f013"
+ ],
+ "8": [
+  "d20903f8af5bbdc477ce9420affda4874d895355d506e0802ece7d228b00a139"
+ ],
+ "9": [
+  "c2178876a4f8ec046a4910ba9fd6f1a781c9a97d72d23497d8c35801543bad7f"
+ ],
+ "10": [
+  "682134ac982cb472c724d3d6e755e5c89dd2163ddf79d2a783c8372ee5476ef6"
+ ],
+ "11": [
+  "f57fd0024a783120023eb61f9b7082858bc2a4a2d9873d2a5d67829ce3a53b94"
+ ],
+ "12": [
+  "530bad2389458af47c40c650abc35fd9423c83cf1d20c320b61aa6b964e74b51"
+ ]
 };
-$("closeBtn").onclick = () => { $("redeem").style.display = "none"; clearInterval(timer); };
+// ===== Edit the challenge text for each station =====
+const CHALLENGES = {
+  1:"RIDDLE: I have keys but open no locks. What am I?",
+  2:"RIDDLE: What gets wetter the more it dries?",
+  3:"RIDDLE: What has hands but cannot clap?",
+  4:"RIDDLE: What can travel the world while staying in a corner?",
+  5:"RIDDLE: What has a neck but no head?",
+  6:"RIDDLE: What gets bigger the more you take away?",
+  7:"Complete the activity, then ask the station master for the password.",
+  8:"Complete the activity, then ask the station master for the password.",
+  9:"Complete the activity, then ask the station master for the password.",
+  10:"Complete the activity, then ask the station master for the password.",
+  11:"Complete the activity, then ask the station master for the password.",
+  12:"Complete the activity, then ask the station master for the password."
+};
+const KEY = "stampRally.stamps", NAME_KEY = "stampRally.name";
+if (new URLSearchParams(location.search).get("embed") === "1") document.querySelector("main p").style.display = "none";
+// =====================================================================
+const $ = id => document.getElementById(id);
+const id = Number(new URLSearchParams(location.search).get("id"));
+const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+async function sha(t){
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+const stamps = () => JSON.parse(localStorage.getItem(KEY) || "[]");
+if (!localStorage.getItem(NAME_KEY)) $("name").style.display = "block";
 
-render();
-</script>
+if (!CHALLENGES[id]) {
+  $("title").textContent = "Unknown station";
+  $("challenge").textContent = "Please scan the station QR code again.";
+  $("go").disabled = true;
+} else {
+  $("title").textContent = "Station " + id;
+  $("challenge").textContent = CHALLENGES[id];
+  if (stamps().includes(id)) {
+    $("msg").textContent = "You already have this stamp.";
+    $("msg").className = "good";
+    $("go").disabled = true;
+  }
+}
 
-<!-- Check code for booth staff -->
-<script>
-(function(){
-  const STAFFKEY = "change-this-staff-key";   // must match staff-check.html
-  const PERIOD = 10*60*1000;                  // must match staff-check.html
-  const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
-  async function sha(t){
-    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
-    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+$("go").onclick = async () => {
+  if (!localStorage.getItem(NAME_KEY)) {
+    const n = $("name").value.trim().slice(0, 30);
+    if (!n) { $("msg").className = "bad"; $("msg").textContent = "Please enter your name first."; return; }
+    localStorage.setItem(NAME_KEY, n);
   }
-  async function show(){
-    const name = norm(localStorage.getItem("stampRally.name"));
-    const n = JSON.parse(localStorage.getItem("stampRally.stamps") || "[]").length;
-    const box = document.getElementById("chk");
-    if (!name || !n) { box.style.display = "none"; return; }
-    const w = Math.floor(Date.now()/PERIOD);
-    const h = await sha(STAFFKEY + "|" + name + "|" + n + "|" + w);
-    box.textContent = "Check code: " + h.slice(0,6).toUpperCase();
-    box.style.display = "block";
+  const answer = norm($("answer").value);
+  if (!answer) return;
+  $("go").disabled = true;
+  const h = await sha(SALT + "|" + id + "|" + answer);
+  if ((HASHES[id] || []).includes(h)) {
+    const s = stamps(); if (!s.includes(id)) s.push(id);
+    localStorage.setItem(KEY, JSON.stringify(s));
+    $("msg").className = "good"; $("msg").textContent = "Correct! Stamping your card...";
+    setTimeout(() => {
+      if (new URLSearchParams(location.search).get("embed") === "1") parent.postMessage("stamped", location.origin);
+      else location.href = "stamp-card.html";
+    }, 800);
+  } else {
+    $("msg").className = "bad"; $("msg").textContent = "Not quite. Try again.";
+    $("go").disabled = false;
   }
-  show(); setInterval(show, 15000);
-})();
+};
 </script>
 </body>
 </html>
