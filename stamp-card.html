@@ -8,7 +8,7 @@
   :root { --brand:#e4572e; --ink:#1f2937; --bg:#fff7ed; --done:#16a34a; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--ink); }
-  main { max-width:480px; margin:auto; padding:20px 16px 90px; text-align:center; }
+  main { max-width:480px; margin:auto; padding:20px 16px 100px; text-align:center; }
   #count { font-size:22px; font-weight:700; margin:6px 0; }
   .bar { height:14px; background:#eadbcf; border-radius:8px; overflow:hidden; margin:10px 0 20px; }
   #fill { height:100%; width:0; background:var(--done); transition:width .6s; }
@@ -16,8 +16,8 @@
   .slot { aspect-ratio:1; border-radius:16px; background:#fff; border:3px dashed #d6b9a4;
           display:flex; flex-direction:column; align-items:center; justify-content:center;
           font-weight:700; color:#b8a090; cursor:pointer; }
-  .slot:active { transform:scale(.95); }
-  .slot.got { border:3px solid var(--done); background:#dcfce7; color:var(--done); animation:thud .5s; cursor:default; }
+  .slot.got { border:3px solid var(--done); background:#dcfce7; color:var(--done); cursor:default; }
+  .slot.new { animation:thud .5s; }
   .slot .n { font-size:13px; }
   .slot .s { font-size:34px; line-height:1; }
   @keyframes thud { 0%{transform:scale(2);opacity:0;} 60%{transform:scale(.9);} 100%{transform:scale(1);opacity:1;} }
@@ -25,29 +25,30 @@
            cursor:pointer; background:var(--brand); color:#fff; width:100%; margin-top:22px; }
   button:disabled { opacity:.4; cursor:not-allowed; }
   #hint { margin-top:10px; font-size:14px; color:#6b7280; }
+  #warn { display:none; background:#fee2e2; color:#991b1b; border-radius:12px; padding:12px; margin-bottom:12px; font-weight:600; }
   #redeem { display:none; position:fixed; inset:0; z-index:9999; color:#fff; text-align:center;
             flex-direction:column; align-items:center; justify-content:center; padding:20px;
             background:linear-gradient(120deg,#e4572e,#f59e0b,#16a34a,#2563eb,#e4572e);
             background-size:400% 400%; animation:move 6s linear infinite; }
   @keyframes move { 0%{background-position:0% 50%;} 100%{background-position:100% 50%;} }
-  #redeem h1 { font-size:40px; margin:8px 0; }
-  #rname { font-size:34px; font-weight:800; margin:10px 0; word-break:break-word; }
-  #rcount { font-size:24px; }
-  #clock { font-size:44px; font-weight:800; margin-top:18px; font-variant-numeric:tabular-nums; }
-  #redeem button { background:#fff; color:#1f2937; max-width:260px; margin-top:40px; }
-
-  /* Station pop-up */
-  #pop { display:none; position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.55);
-         align-items:center; justify-content:center; padding:14px; }
-  #panel { position:relative; width:100%; max-width:480px; height:80vh; background:var(--bg);
-           border-radius:18px; overflow:hidden; box-shadow:0 8px 30px rgba(0,0,0,.4); }
-  #frame { width:100%; height:100%; border:0; display:block; }
-  #popx { position:absolute; top:8px; right:8px; width:40px; height:40px; margin:0; padding:0;
-          border-radius:50%; background:#1f2937; color:#fff; font-size:22px; line-height:1; z-index:2; }
+  #redeem h1 { font-size:34px; margin:8px 0; }
+  .lbl { font-size:16px; margin-top:14px; opacity:.9; }
+  .big { font-size:40px; font-weight:800; letter-spacing:4px; font-variant-numeric:tabular-nums; }
+  #rcount { font-size:24px; margin-top:14px; }
+  #clock { font-size:38px; font-weight:800; margin-top:18px; font-variant-numeric:tabular-nums; }
+  #redeem button { background:#fff; color:#1f2937; max-width:260px; margin-top:30px; }
+  #pop { display:none; position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,.6); }
+  #popbox { position:absolute; left:3%; right:3%; top:5%; bottom:5%; background:#fff7ed; border-radius:16px; overflow:hidden; }
+  #popframe { width:100%; height:100%; border:0; }
+  #popx { position:absolute; top:6px; right:8px; width:40px; height:40px; padding:0; margin:0; border-radius:20px;
+          background:#1f2937; color:#fff; font-size:20px; z-index:2; }
+  #chk { display:none; position:fixed; left:0; right:0; bottom:0; z-index:9000; text-align:center; padding:10px;
+         background:rgba(0,0,0,.85); color:#fff; font:700 17px system-ui; letter-spacing:1px; }
 </style>
 </head>
 <body>
 <main>
+  <div id="warn"></div>
   <h1>My Stamp Card</h1>
   <div id="count"></div>
   <div class="bar"><div id="fill"></div></div>
@@ -56,55 +57,68 @@
   <div id="hint"></div>
 </main>
 
-<div id="pop">
-  <div id="panel">
-    <button id="popx" aria-label="Close">&times;</button>
-    <iframe id="frame" title="Station"></iframe>
-  </div>
-</div>
-
 <div id="redeem">
   <h1>Show this to staff</h1>
-  <div id="rname"></div>
+  <div class="lbl">Your ID</div>
+  <div class="big" id="rid"></div>
+  <div class="lbl">Check code</div>
+  <div class="big" id="rcode"></div>
   <div id="rcount"></div>
   <div id="clock"></div>
   <button id="closeBtn">Back</button>
 </div>
 
-<div id="chk" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:99999;text-align:center;padding:10px;background:rgba(0,0,0,.8);color:#fff;font:700 18px system-ui;letter-spacing:2px"></div>
+<div id="pop"><div id="popbox"><button id="popx">X</button><iframe id="popframe" title="Station"></iframe></div></div>
+<div id="chk"></div>
 
 <script>
-// Safety guard: a stamp card must never open inside the pop-up
 if (window.self !== window.top) {
-  parent.postMessage("stamped", location.origin);
-  throw new Error("Card opened inside pop-up");
+  document.body.textContent = "Please close this pop-up.";
+  throw new Error("card inside iframe");
 }
-
 const TOTAL = 12;
-const REQUIRED = 8;   // stamps needed for the prize (must match staff-check.html)
-const KEY = "stampRally.stamps", NAME_KEY = "stampRally.name";
+const REQUIRED = 8;                       // must match staff-check.html
+const STAFFKEY = "potato"; // must match staff-check.html
+const PERIOD = 10*60*1000;                // must match staff-check.html
+const KEY = "stampRally.stamps", ID_KEY = "stampRally.id";
+const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const demo = new URLSearchParams(location.search).get("demo") === "1";
 const $ = id => document.getElementById(id);
 
-const stamps = () => demo ? [1,2,3,5,7,8,9,10]
-                          : JSON.parse(localStorage.getItem(KEY) || "[]");
-const myName = () => demo ? "Demo Player" : (localStorage.getItem(NAME_KEY) || "Participant");
-
-function openStation(i) {
-  $("frame").src = "station.html?id=" + i + "&embed=1";
-  $("pop").style.display = "flex";
+async function sha(t){
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
-function closeStation() {
-  $("pop").style.display = "none";
-  $("frame").src = "about:blank";
-  render();
+function storageOk(){
+  try { localStorage.setItem("stampRally.test","1"); localStorage.removeItem("stampRally.test"); return true; }
+  catch(e){ return false; }
 }
-$("popx").onclick = closeStation;
-$("pop").onclick = e => { if (e.target === $("pop")) closeStation(); };
-window.addEventListener("message", e => {
-  if (e.origin === location.origin && e.data === "stamped") closeStation();
-});
+function getId(){
+  if (demo) return "DEMOXYZ";
+  try {
+    let v = localStorage.getItem(ID_KEY);
+    if (v && v.length === 7 && [...v].every(c => ALPHA.includes(c))) return v;
+    const a = new Uint8Array(7);
+    crypto.getRandomValues(a);
+    v = [...a].map(x => ALPHA[x % ALPHA.length]).join("");
+    localStorage.setItem(ID_KEY, v);
+    return v;
+  } catch(e){ return null; }
+}
+function stamps(){
+  if (demo) return [1,2,3,5,7,8,9,10];
+  try {
+    const a = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return Array.isArray(a) ? a.filter(Number.isInteger) : [];
+  } catch(e){ return []; }
+}
 
+if (!storageOk() && !demo) {
+  $("warn").textContent = "Your browser is blocking saving, so your stamps will be lost. Turn off private browsing, then reload this page.";
+  $("warn").style.display = "block";
+}
+
+const shown = new Set();
 function render() {
   const s = stamps();
   $("count").textContent = s.length + " of " + TOTAL + " stamps";
@@ -113,53 +127,60 @@ function render() {
   for (let i = 1; i <= TOTAL; i++) {
     const d = document.createElement("div");
     const got = s.includes(i);
-    d.className = "slot" + (got ? " got" : "");
+    d.className = "slot" + (got ? " got" : "") + (got && !shown.has(i) ? " new" : "");
+    if (got) shown.add(i);
     d.innerHTML = '<div class="s">' + (got ? "&#10003;" : "?") + '</div><div class="n">Station ' + i + '</div>';
-    if (!got) d.onclick = () => openStation(i);
+    if (!got && !demo) d.onclick = () => openPop(i);
     $("grid").appendChild(d);
   }
   const ok = s.length >= REQUIRED;
   $("redeemBtn").disabled = !ok;
   $("hint").textContent = ok ? "You can redeem your prize!"
-    : "Collect " + (REQUIRED - s.length) + " more stamp(s) to redeem (need " + REQUIRED + "). Tap a box to enter an answer.";
+    : "Collect " + (REQUIRED - s.length) + " more stamp(s) to redeem (need " + REQUIRED + ").";
+  updateCode();
+}
+
+function openPop(i) {
+  $("popframe").src = "station.html?id=" + i + "&embed=1";
+  $("pop").style.display = "block";
+}
+function closePop() {
+  $("pop").style.display = "none";
+  $("popframe").src = "about:blank";
+}
+$("popx").onclick = closePop;
+$("pop").onclick = e => { if (e.target === $("pop")) closePop(); };
+window.addEventListener("message", e => {
+  if (e.origin === location.origin && e.data === "stamped") {
+    setTimeout(() => { closePop(); render(); }, 700);
+  }
+});
+
+async function updateCode() {
+  const id = getId();
+  const n = stamps().length;
+  $("rid").textContent = id || "-";
+  $("rcount").textContent = n + " stamps collected";
+  if (!id || !n) { $("chk").style.display = "none"; $("rcode").textContent = "-"; return; }
+  const w = Math.floor(Date.now() / PERIOD);
+  const h = await sha(STAFFKEY + "|" + id + "|" + n + "|" + w);
+  const code = h.slice(0, 6).toUpperCase();
+  $("rcode").textContent = code;
+  $("chk").textContent = "ID: " + id + "   Check code: " + code;
+  $("chk").style.display = "block";
 }
 
 let timer;
 function tick() { $("clock").textContent = new Date().toLocaleTimeString("en-SG"); }
 $("redeemBtn").onclick = () => {
-  $("rname").textContent = myName();
-  $("rcount").textContent = stamps().length + " stamps collected";
+  updateCode();
   $("redeem").style.display = "flex";
   tick(); timer = setInterval(tick, 1000);
 };
 $("closeBtn").onclick = () => { $("redeem").style.display = "none"; clearInterval(timer); };
 
 render();
-</script>
-
-<!-- Check code for booth staff -->
-<script>
-(function(){
-  if (window.self !== window.top) return;
-  const STAFFKEY = "potato";   // must match staff-check.html
-  const PERIOD = 10*60*1000;                  // must match staff-check.html
-  const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
-  async function sha(t){
-    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
-    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
-  }
-  async function show(){
-    const name = norm(localStorage.getItem("stampRally.name"));
-    const n = JSON.parse(localStorage.getItem("stampRally.stamps") || "[]").length;
-    const box = document.getElementById("chk");
-    if (!name || !n) { box.style.display = "none"; return; }
-    const w = Math.floor(Date.now()/PERIOD);
-    const h = await sha(STAFFKEY + "|" + name + "|" + n + "|" + w);
-    box.textContent = "Check code: " + h.slice(0,6).toUpperCase();
-    box.style.display = "block";
-  }
-  show(); setInterval(show, 15000);
-})();
+setInterval(updateCode, 15000);
 </script>
 </body>
 </html>
