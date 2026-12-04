@@ -15,8 +15,9 @@
   .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
   .slot { aspect-ratio:1; border-radius:16px; background:#fff; border:3px dashed #d6b9a4;
           display:flex; flex-direction:column; align-items:center; justify-content:center;
-          font-weight:700; color:#b8a090; }
-  .slot.got { border:3px solid var(--done); background:#dcfce7; color:var(--done); animation:thud .5s; }
+          font-weight:700; color:#b8a090; cursor:pointer; }
+  .slot:active { transform:scale(.95); }
+  .slot.got { border:3px solid var(--done); background:#dcfce7; color:var(--done); animation:thud .5s; cursor:default; }
   .slot .n { font-size:13px; }
   .slot .s { font-size:34px; line-height:1; }
   @keyframes thud { 0%{transform:scale(2);opacity:0;} 60%{transform:scale(.9);} 100%{transform:scale(1);opacity:1;} }
@@ -34,6 +35,15 @@
   #rcount { font-size:24px; }
   #clock { font-size:44px; font-weight:800; margin-top:18px; font-variant-numeric:tabular-nums; }
   #redeem button { background:#fff; color:#1f2937; max-width:260px; margin-top:40px; }
+
+  /* Station pop-up */
+  #pop { display:none; position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.55);
+         align-items:center; justify-content:center; padding:14px; }
+  #panel { position:relative; width:100%; max-width:480px; height:80vh; background:var(--bg);
+           border-radius:18px; overflow:hidden; box-shadow:0 8px 30px rgba(0,0,0,.4); }
+  #frame { width:100%; height:100%; border:0; display:block; }
+  #popx { position:absolute; top:8px; right:8px; width:40px; height:40px; margin:0; padding:0;
+          border-radius:50%; background:#1f2937; color:#fff; font-size:22px; line-height:1; z-index:2; }
 </style>
 </head>
 <body>
@@ -45,6 +55,13 @@
   <button id="redeemBtn" disabled>Redeem my prize</button>
   <div id="hint"></div>
 </main>
+
+<div id="pop">
+  <div id="panel">
+    <button id="popx" aria-label="Close">&times;</button>
+    <iframe id="frame" title="Station"></iframe>
+  </div>
+</div>
 
 <div id="redeem">
   <h1>Show this to staff</h1>
@@ -67,6 +84,21 @@ const stamps = () => demo ? [1,2,3,5,7,8,9,10]
                           : JSON.parse(localStorage.getItem(KEY) || "[]");
 const myName = () => demo ? "Demo Player" : (localStorage.getItem(NAME_KEY) || "Participant");
 
+function openStation(i) {
+  $("frame").src = "station.html?id=" + i + "&embed=1";
+  $("pop").style.display = "flex";
+}
+function closeStation() {
+  $("pop").style.display = "none";
+  $("frame").src = "about:blank";
+  render();
+}
+$("popx").onclick = closeStation;
+$("pop").onclick = e => { if (e.target === $("pop")) closeStation(); };
+window.addEventListener("message", e => {
+  if (e.origin === location.origin && e.data === "stamped") closeStation();
+});
+
 function render() {
   const s = stamps();
   $("count").textContent = s.length + " of " + TOTAL + " stamps";
@@ -77,12 +109,13 @@ function render() {
     const got = s.includes(i);
     d.className = "slot" + (got ? " got" : "");
     d.innerHTML = '<div class="s">' + (got ? "&#10003;" : "?") + '</div><div class="n">Station ' + i + '</div>';
+    if (!got) d.onclick = () => openStation(i);
     $("grid").appendChild(d);
   }
   const ok = s.length >= REQUIRED;
   $("redeemBtn").disabled = !ok;
   $("hint").textContent = ok ? "You can redeem your prize!"
-    : "Collect " + (REQUIRED - s.length) + " more stamp(s) to redeem (need " + REQUIRED + ").";
+    : "Collect " + (REQUIRED - s.length) + " more stamp(s) to redeem (need " + REQUIRED + "). Tap a box to enter an answer.";
 }
 
 let timer;
